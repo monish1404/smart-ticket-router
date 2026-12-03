@@ -1,0 +1,10 @@
+# Files Docker should NOT send into the build (they're big or not needed in the image).
+.venv
+**/__pycache__
+data
+models
+notebooks
+docs
+tests
+frontend
+*.ipynb

@@ -1,0 +1,14 @@
+pandas
+scikit-learn==1.9.1   # same version that trained models/classifier.joblib
+matplotlib
+joblib
+ipykernel
+requests
+fastapi
+uvicorn[standard]
+sentence-transformers
+sqlalchemy
+python-multipart
+psycopg[binary]
+pytest
+httpx

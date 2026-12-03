@@ -1,0 +1,5 @@
+model,accuracy,precision_macro,recall_macro,f1_macro
+Logistic Regression,0.855,0.844,0.875,0.858
+Linear SVM,0.858,0.859,0.864,0.861
+Logistic Regression (tuned),0.866,0.864,0.873,0.868
+Linear SVM (tuned),0.866,0.861,0.871,0.865

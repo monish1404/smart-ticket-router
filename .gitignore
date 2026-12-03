@@ -1,0 +1,36 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Secrets and local settings: never commit these (copy .env.example to .env instead)
+.env
+.env.*
+!.env.example
+
+# Data: the Kaggle dataset, the held-out test set and the local SQLite database
+# are not committed. See data/README.md for how to get them.
+data/*
+!data/README.md
+
+# Trained models and generated files: recreate them with the notebooks (see models/README.md).
+# Only the two small metrics tables are committed (no ticket text), because the README quotes them.
+models/*
+!models/README.md
+!models/model_comparison.csv
+!models/ml_vs_llm_comparison.csv
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Logs, OS and editor files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

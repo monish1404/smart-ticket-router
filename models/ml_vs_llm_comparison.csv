@@ -1,0 +1,5 @@
+approach,accuracy,f1_macro,ms_per_ticket,tickets_per_sec,needs_training_data,api_cost_per_1M_tickets,minutes_for_10k
+Logistic Regression,0.88,0.884,0.059,16816.615,yes,0.0,0.01
+Linear SVM,0.88,0.883,0.069,14557.206,yes,0.0,0.011
+LLM zero-shot (llama3.2:3b),0.365,0.358,3555.904,0.281,no,43.921,592.651
+LLM few-shot (llama3.2:3b),0.435,0.475,3523.558,0.284,a few examples,176.624,587.26

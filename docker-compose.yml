@@ -1,0 +1,56 @@
+# Starts the whole app with one command:  docker compose up --build
+#   db        PostgreSQL database (replaces the SQLite file)
+#   backend   FastAPI on http://localhost:8000
+#   frontend  React app on http://localhost:3000
+# Ollama keeps running on your computer (not in Docker); the backend reaches it via host.docker.internal.
+# Settings come from a .env file next to this one if it exists (see .env.example); otherwise the defaults below are used.
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-incidentiq}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-incidentiq}   # default is only for a local demo; set your own in .env
+      POSTGRES_DB: ${POSTGRES_DB:-incidentiq}
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # keeps the data when containers are recreated
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]   # $$ = read the variable inside the container
+      interval: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-incidentiq}:${POSTGRES_PASSWORD:-incidentiq}@db:5432/${POSTGRES_DB:-incidentiq}
+      OLLAMA_URL: http://host.docker.internal:11434
+      LLM_MODEL: ${LLM_MODEL:-llama3.2:3b}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-50}
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # lets the container reach Ollama on your computer
+    volumes:
+      - ./models:/app/models:ro               # the trained models, read-only
+      - ./data:/app/data:ro                   # test_set.csv, for the dashboard's routing-quality table
+      - hf-cache:/root/.cache/huggingface     # the embedding model is downloaded once and kept
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+  hf-cache:

@@ -1,0 +1,14 @@
+# Only what the API server needs (no Jupyter, no plotting). Used by backend/Dockerfile.
+# scikit-learn is pinned to the version that trained models/classifier.joblib:
+# a saved model should be loaded with the same version that saved it.
+scikit-learn==1.9.1
+pandas
+numpy
+joblib
+requests
+fastapi
+uvicorn[standard]
+python-multipart
+sqlalchemy
+psycopg[binary]
+sentence-transformers
