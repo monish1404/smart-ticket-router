@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { exportCsvUrl, getHistory, getModelInfo, getTicket } from "../api.js";
 import { ROUTING_ORDER, ROUTING_SHORT, ROUTING_TEXT, confidenceClass, percent } from "../constants.js";
 import { AssistantCard } from "./AnalyzePage.jsx";
+import { ReviewBox } from "../components.jsx";
 
 const PAGE_SIZE = 20;
 
@@ -81,8 +82,9 @@ export function TicketBrowser({ title, firstId = null, lastId = null, initialRev
           </thead>
           <tbody>
             {data.tickets.map((t) => (
-              <TicketRow key={t.id} ticket={t} open={openId === t.id}
-                onToggle={() => setOpenId(openId === t.id ? null : t.id)} />
+              <TicketRow key={t.id} ticket={t} open={openId === t.id} categories={categories}
+                onToggle={() => setOpenId(openId === t.id ? null : t.id)}
+                onReviewed={(c) => setData((d) => ({ ...d, tickets: d.tickets.map((x) => x.id === t.id ? { ...x, reviewed_category: c } : x) }))} />
             ))}
           </tbody>
         </table>
@@ -98,7 +100,7 @@ export function TicketBrowser({ title, firstId = null, lastId = null, initialRev
   );
 }
 
-function TicketRow({ ticket, open, onToggle }) {
+function TicketRow({ ticket, open, onToggle, categories, onReviewed }) {
   return (
     <>
       {/* Left edge colored by routing level. */}
@@ -115,12 +117,16 @@ function TicketRow({ ticket, open, onToggle }) {
           )}
         </td>
         <td><span className={`conf ${confidenceClass(ticket.confidence)}`}>{percent(ticket.confidence)}</span></td>
-        <td><span className={`badge ${ticket.routing}`} title={ROUTING_TEXT[ticket.routing]}>{ROUTING_SHORT[ticket.routing]}</span></td>
+        <td>
+          {ticket.reviewed_category
+            ? <span className="badge human-badge" title="A person chose the category">Done by human</span>
+            : <span className={`badge ${ticket.routing}`} title={ROUTING_TEXT[ticket.routing]}>{ROUTING_SHORT[ticket.routing]}</span>}
+        </td>
         <td className="nowrap">{SOURCE_TEXT[ticket.source] || ticket.source}</td>
       </tr>
       {open && (
         <tr className="detail-row">
-          <td colSpan={7}><TicketDetail id={ticket.id} /></td>
+          <td colSpan={7}><TicketDetail id={ticket.id} categories={categories} onReviewed={onReviewed} /></td>
         </tr>
       )}
     </>
@@ -128,7 +134,7 @@ function TicketRow({ ticket, open, onToggle }) {
 }
 
 // Full ticket, loaded from GET /history/{id} when a row is opened.
-function TicketDetail({ id }) {
+function TicketDetail({ id, categories, onReviewed }) {
   const [t, setT] = useState(null);
   const [error, setError] = useState("");
   useEffect(() => { getTicket(id).then(setT).catch((e) => setError(e.message)); }, [id]);
@@ -144,22 +150,14 @@ function TicketDetail({ id }) {
         <div><span className="detail-label">Came from</span>{SOURCE_TEXT[t.source] || t.source}</div>
         <div><span className="detail-label">Routing</span>{ROUTING_TEXT[t.routing]}</div>
         <div><span className="detail-label">Assign to</span><b>{t.assign_to}</b></div>
-        <div><span className="detail-label">Human review</span>
-          {t.reviewed_category ? `${t.reviewed_category} (${t.reviewed_category === t.category ? "agreed" : "corrected"})` : "not reviewed"}
-        </div>
+
       </div>
 
       <h3>Full text</h3>
       <p className="full-text">{t.text}</p>
 
-      <h3>Model's top 3 guesses</h3>
-      <div className="choices">
-        {t.top_predictions.map((p, i) => (
-          <span key={p.category} className={`guess-chip ${i === 0 ? "first" : ""}`}>
-            {p.category} <small>{percent(p.probability, 0)}</small>
-          </span>
-        ))}
-      </div>
+      <h3>Category {t.reviewed_category ? "" : t.routing === "auto_route" ? "(routed automatically, change it if wrong)" : "(waiting for a person)"}</h3>
+      <ReviewBox ticket={t} categories={categories} onReviewed={onReviewed} />
 
       {t.assistant
         ? <AssistantCard answer={t.assistant} seconds={null} />

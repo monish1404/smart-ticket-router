@@ -1,7 +1,8 @@
 // Review: uncertain tickets wait here until a person picks the category.
 // The choice is saved on the ticket and can later be used as labeled data for retraining.
 import { useEffect, useState } from "react";
-import { getModelInfo, getReviewQueue, reviewTicket } from "../api.js";
+import { getModelInfo, getReviewQueue } from "../api.js";
+import { ReviewBox } from "../components.jsx";
 import { ROUTING_TEXT, percent } from "../constants.js";
 
 const BATCH = 10;   // tickets shown at a time
@@ -29,17 +30,16 @@ export default function ReviewPage() {
   // Reload the queue when the routing filter changes.
   useEffect(load, [routing]);
 
-  async function choose(ticket, category) {
-    try {
-      await reviewTicket(ticket.id, category);
-      setDone((list) => [{ ...ticket, reviewed_category: category }, ...list]);
-      // Remove the ticket from the list on screen. When the list is empty, fetch the next batch.
-      const remaining = queue.tickets.filter((t) => t.id !== ticket.id);
-      setQueue({ total: queue.total - 1, tickets: remaining });
-      if (remaining.length === 0) load();
-    } catch (e) {
-      setError(e.message);
-    }
+  // Called after the choice is saved. The ticket shows "Done by a human" for a moment, then leaves the list.
+  function reviewed(ticket, category) {
+    setDone((list) => [{ ...ticket, reviewed_category: category }, ...list]);
+    setTimeout(() => {
+      setQueue((q) => {
+        const remaining = q.tickets.filter((t) => t.id !== ticket.id);
+        if (remaining.length === 0) load();   // list empty: fetch the next batch
+        return { total: q.total - 1, tickets: remaining };
+      });
+    }, 1500);
   }
 
   return (
@@ -88,7 +88,7 @@ export default function ReviewPage() {
         {!loading && queue.total === 0 && !error && <p className="muted">Nothing to review here. 🎉</p>}
 
         {queue.tickets.map((t) => (
-          <ReviewItem key={t.id} ticket={t} categories={categories} onChoose={(c) => choose(t, c)} />
+          <ReviewItem key={t.id} ticket={t} categories={categories} onReviewed={(c) => reviewed(t, c)} />
         ))}
       </section>
 
@@ -96,26 +96,13 @@ export default function ReviewPage() {
   );
 }
 
-function ReviewItem({ ticket, categories, onChoose }) {
-  const top = ticket.top_predictions.map((p) => p.category);
-  const others = categories.filter((c) => !top.includes(c));
-
+function ReviewItem({ ticket, categories, onReviewed }) {
   return (
     <div className="review-item">
       <p className="review-text">
         <strong>#{ticket.id}</strong> {ticket.text.length > 300 ? ticket.text.slice(0, 300) + "..." : ticket.text}
       </p>
-      <div className="choices">
-        {ticket.top_predictions.map((p, i) => (
-          <button key={p.category} className={i === 0 ? "guess" : ""} onClick={() => onChoose(p.category)}>
-            {p.category}<small>{percent(p.probability, 0)}</small>
-          </button>
-        ))}
-        <select value="" onChange={(e) => e.target.value && onChoose(e.target.value)}>
-          <option value="">Other...</option>
-          {others.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-      </div>
+      <ReviewBox ticket={ticket} categories={categories} onReviewed={onReviewed} />
     </div>
   );
 }

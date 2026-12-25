@@ -1,7 +1,8 @@
 // Analyze a ticket. "Classify" returns category and routing in milliseconds.
 // "Analyze with AI" shows the category and similar tickets first, then the LLM answer (~10-15 s on a laptop CPU).
 import { useEffect, useState } from "react";
-import { askAssistant, classifyTicket, findSimilar } from "../api.js";
+import { askAssistant, classifyTicket, findSimilar, getModelInfo } from "../api.js";
+import { ReviewBox } from "../components.jsx";
 import { ROUTING_TEXT, percent } from "../constants.js";
 
 
@@ -10,8 +11,8 @@ const IMPACT_TEXT = { single_user: "one user", team: "a team", organization: "th
 // What happens next, in plain words, for each routing level.
 const NEXT_STEP = {
   auto_route: (c) => `Sent straight to the ${c} team. No one needs to check it.`,
-  agent_confirm: (c) => `Likely ${c}. An agent should confirm the category before it is sent.`,
-  needs_human: () => "That is too unsure to route, so a person picks the category on the Review page.",
+  agent_confirm: (c) => `Likely ${c}. An agent confirms the category below before it is sent.`,
+  needs_human: () => "That is too unsure to route, so a person picks the category below (or later on the Review page).",
 };
 
 const EXAMPLES = [
@@ -29,6 +30,8 @@ export default function AnalyzePage({ server = {} }) {
   const [similar, setSimilar] = useState([]);
   const [assistant, setAssistant] = useState(null);
   const [seconds, setSeconds] = useState(null);
+  const [categories, setCategories] = useState([]);  // all categories, for the "Other category" list
+  useEffect(() => { getModelInfo().then((info) => setCategories(info.categories)).catch(() => {}); }, []);
 
   async function run(kind) {
     setLoading(kind);
@@ -90,7 +93,7 @@ export default function AnalyzePage({ server = {} }) {
         {error && <p className="error">{error}</p>}
       </section>
 
-      {classification && <ClassificationCard result={classification} />}
+      {classification && <ClassificationCard key={classification.id} result={classification} categories={categories} />}
       {thinking && <ThinkingCard hosted={server.llm === "groq"} search={server.search !== false} />}
       {assistant && <AssistantCard answer={assistant} seconds={seconds} />}
       {similar.length > 0 && <SimilarCard tickets={similar} />}
@@ -98,7 +101,7 @@ export default function AnalyzePage({ server = {} }) {
   );
 }
 
-function ClassificationCard({ result }) {
+function ClassificationCard({ result, categories }) {
   const [first, ...others] = result.top_predictions;
   return (
     <section className={`card result result-${result.routing}`}>
@@ -112,9 +115,13 @@ function ClassificationCard({ result }) {
       <p className="next-step">
         The model is <b>{percent(first.probability, 0)} sure</b>. {NEXT_STEP[result.routing](result.category)}
       </p>
-      <p className="muted small">
-        Other possible categories: {others.map((p) => `${p.category} (${percent(p.probability, 0)})`).join(", ")}
-      </p>
+      {result.routing === "auto_route" ? (
+        <p className="muted small">
+          Other possible categories: {others.map((p) => `${p.category} (${percent(p.probability, 0)})`).join(", ")}
+        </p>
+      ) : (
+        <ReviewBox ticket={result} categories={categories} />
+      )}
     </section>
   );
 }
