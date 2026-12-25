@@ -101,6 +101,7 @@ tr.clickable:hover { background: var(--bg); }
 .seg-auto_route { background: var(--green); }
 .seg-agent_confirm { background: var(--amber); }
 .seg-needs_human { background: var(--red); }
+.seg-done_by_human { background: var(--primary); }
 .legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-size: 14px; }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
 .bar div { border-radius: 0 4px 4px 0; }
@@ -286,3 +287,4 @@ button.confirm-yes { background: linear-gradient(135deg, #1f9d55, #16a34a); bord
 .card.result-auto_route { border-left: 6px solid var(--green); }
 .card.result-agent_confirm { border-left: 6px solid var(--amber); }
 .card.result-needs_human { border-left: 6px solid var(--red); }
+.tile.tile-done_by_human { border-left: 5px solid var(--primary); }

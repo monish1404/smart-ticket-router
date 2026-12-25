@@ -217,7 +217,11 @@ def test_review_queue_and_human_choice(client):
 
     queue = client.get("/review-queue", params={"routing": ticket["routing"], "limit": 50}).json()
     assert ticket["id"] not in {t["id"] for t in queue["tickets"]}
-    assert client.get("/stats").json()["reviewed"] == stats_before["reviewed"] + 1
+    stats_after = client.get("/stats").json()
+    assert stats_after["reviewed"] == stats_before["reviewed"] + 1
+    # The reviewed ticket moves from its old level to "done by a human" on the dashboard.
+    assert stats_after["by_status"][ticket["routing"]] == stats_before["by_status"][ticket["routing"]] - 1
+    assert stats_after["by_status"]["done_by_human"] == stats_before["by_status"]["done_by_human"] + 1
 
 
 def test_review_rejects_unknown_category_and_ticket(client):

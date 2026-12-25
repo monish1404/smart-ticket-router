@@ -85,6 +85,7 @@ class StatsOut(BaseModel):
     auto_route_rate: float
     by_category: dict[str, int]
     by_routing: dict[str, int]
+    by_status: dict[str, int]  # now: auto_route / agent_confirm / needs_human still open, plus done_by_human
     by_source: dict[str, int]
     per_day: list[DayCount]
     awaiting_review: int     # not auto-routed and not reviewed yet

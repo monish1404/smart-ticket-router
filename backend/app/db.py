@@ -176,6 +176,10 @@ def get_stats() -> dict:
         reviewed = session.scalar(select(func.count()).where(TicketRecord.reviewed_category.is_not(None)))
         model_right = session.scalar(select(func.count()).where(TicketRecord.reviewed_category == TicketRecord.category))
         by_routing = count_by(session, TicketRecord.routing)
+        # Where each ticket stands now: a reviewed ticket counts as "done by a human", not under its old level.
+        open_by_routing = {value: n for value, n in session.execute(
+            select(TicketRecord.routing, func.count())
+            .where(TicketRecord.reviewed_category.is_(None)).group_by(TicketRecord.routing))}
         by_category = count_by(session, TicketRecord.category)
         by_source = count_by(session, TicketRecord.source)
 
@@ -185,6 +189,8 @@ def get_stats() -> dict:
         "auto_route_rate": round(by_routing.get("auto_route", 0) / total, 4) if total else 0,
         "by_category": by_category,
         "by_routing": by_routing,
+        "by_status": {**{r: open_by_routing.get(r, 0) for r in ("auto_route", "agent_confirm", "needs_human")},
+                      "done_by_human": reviewed},
         "by_source": by_source,
         "per_day": [{"date": str(d), "tickets": n} for d, n in per_day],
         "awaiting_review": awaiting_review,

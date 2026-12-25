@@ -4,6 +4,8 @@ import { clearAllData, getModelInfo, getStats } from "../api.js";
 import { ROUTING_ORDER, ROUTING_TEXT, percent } from "../constants.js";
 import { BarList } from "../components.jsx";
 
+const STATUS_TEXT = { done_by_human: "Done by a human" };
+
 // Plain names for the columns of models/metrics.csv.
 const METRIC_NAMES = { model: "Model", accuracy: "Accuracy", precision_macro: "Precision (avg)", recall_macro: "Recall (avg)", f1_macro: "F1 score (avg)" };
 
@@ -23,7 +25,6 @@ export default function DashboardPage({ server = {} }) {
 
   const categories = Object.entries(stats.by_category).sort((a, b) => b[1] - a[1]);
   const total = stats.total_tickets;
-  const auto = stats.by_routing.auto_route || 0;
 
   return (
     <div className="page">
@@ -42,12 +43,12 @@ export default function DashboardPage({ server = {} }) {
       ) : (<>
       <section className="tiles">
         <Tile value={total.toLocaleString()} label="Tickets saved" />
-        <Tile value={auto.toLocaleString()} className="tile-auto_route"
-          label={`Routed automatically (${percent(auto / total, 0)})`} />
+        <Tile value={(stats.by_status.auto_route || 0).toLocaleString()} className="tile-auto_route"
+          label={`Routed automatically (${percent((stats.by_status.auto_route || 0) / total, 0)})`} />
         <Tile value={stats.awaiting_review.toLocaleString()} className="tile-needs_human"
           label="Waiting for a person to check" />
-        <Tile value={stats.reviewed.toLocaleString()}
-          label={stats.reviewed ? `Checked by a person (model right ${percent(stats.review_agreement, 0)})` : "Checked by a person"} />
+        <Tile value={stats.reviewed.toLocaleString()} className="tile-done_by_human"
+          label={stats.reviewed ? `Done by a human (model was right ${percent(stats.review_agreement, 0)})` : "Done by a human"} />
         <Tile value={(stats.by_source.analyze || 0).toLocaleString()} label="Analyzed by the AI" />
       </section>
 
@@ -57,9 +58,10 @@ export default function DashboardPage({ server = {} }) {
       </section>
 
       <section className="card">
-        <h2>Routing of the saved tickets</h2>
-        <p className="muted">90% sure or more: routed automatically. 60 to 90%: an agent confirms. Below 60%: a person decides.</p>
-        <StackedBar parts={ROUTING_ORDER.map((r) => [r, stats.by_routing[r] || 0])} total={total} />
+        <h2>Where the tickets stand now</h2>
+        <p className="muted">90% sure or more: routed automatically. 60 to 90%: an agent confirms. Below 60%: a person decides.
+          Once a person picks the category, the ticket moves to "Done by a human".</p>
+        <StackedBar parts={[...ROUTING_ORDER, "done_by_human"].map((r) => [r, stats.by_status[r] || 0])} total={total} />
       </section>
 
       {stats.per_day.length > 1 && (
@@ -112,12 +114,12 @@ function StackedBar({ parts, total }) {
       <div className="stacked">
         {parts.map(([key, n]) => n > 0 && (
           <div key={key} className={`seg seg-${key}`} style={{ width: `${(n / total) * 100}%` }}
-            title={`${ROUTING_TEXT[key]}: ${n.toLocaleString()} (${percent(n / total)})`} />
+            title={`${STATUS_TEXT[key] || ROUTING_TEXT[key]}: ${n.toLocaleString()} (${percent(n / total)})`} />
         ))}
       </div>
       <div className="legend">
-        {parts.map(([key, n]) => (
-          <span key={key}><i className={`swatch seg-${key}`} />{ROUTING_TEXT[key]}: <b>{n.toLocaleString()}</b> ({percent(n / total, 0)})</span>
+        {parts.filter(([, n]) => n > 0).map(([key, n]) => (   // empty levels are left out
+          <span key={key}><i className={`swatch seg-${key}`} />{STATUS_TEXT[key] || ROUTING_TEXT[key]}: <b>{n.toLocaleString()}</b> ({percent(n / total, 0)})</span>
         ))}
       </div>
     </div>
