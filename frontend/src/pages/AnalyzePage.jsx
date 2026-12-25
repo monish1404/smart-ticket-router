@@ -11,7 +11,7 @@ const IMPACT_TEXT = { single_user: "one user", team: "a team", organization: "th
 // What happens next, in plain words, for each routing level.
 const NEXT_STEP = {
   auto_route: (c) => `Sent straight to the ${c} team. No one needs to check it.`,
-  agent_confirm: (c) => `Likely ${c}. An agent confirms the category below before it is sent.`,
+  agent_confirm: (c) => `Likely ${c}. The model is usually right at this level, so an agent just confirms it.`,
   needs_human: () => "That is too unsure to route, so a person picks the category below (or later on the Review page).",
 };
 

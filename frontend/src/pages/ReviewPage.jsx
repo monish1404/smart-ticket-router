@@ -80,7 +80,9 @@ export default function ReviewPage() {
           </select>
         </div>
         <p className="muted">
-          The model wasn't sure about these tickets. Click the right category. The outlined button is the model's guess.
+          {routing === "agent_confirm"
+            ? "The model is usually right here (85.5% on test tickets). Click Yes if its guess is correct, or change it."
+            : "The model is close to guessing here (57.9% right on test tickets). Read the ticket and pick the category. The outlined button is the model's guess."}
           {done.length > 0 && <span className="done-note"> You reviewed {done.length} so far.</span>}
         </p>
         {error && <p className="error">{error}</p>}

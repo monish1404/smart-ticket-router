@@ -55,6 +55,10 @@ export function ReviewBox({ ticket, categories, onReviewed }) {
   const [chosen, setChosen] = useState(ticket.reviewed_category || null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // "Agent should confirm" tickets are usually right (85.5% on the test set), so they get a one-click Yes.
+  // "Needs a human" tickets are close to a coin flip, so the person sees all the choices.
+  const [changing, setChanging] = useState(false);
+  const quickConfirm = ticket.routing === "agent_confirm" && !changing;
 
   async function choose(category) {
     setBusy(true);
@@ -71,6 +75,19 @@ export function ReviewBox({ ticket, categories, onReviewed }) {
   }
 
   if (chosen) return <HumanDone chosen={chosen} modelSaid={ticket.category} />;
+  if (quickConfirm) {
+    return (
+      <div className="review-box">
+        <div className="choices">
+          <button className="confirm-yes" disabled={busy} onClick={() => choose(ticket.category)}>
+            ✓ Yes, {ticket.category} is right
+          </button>
+          <button className="link" disabled={busy} onClick={() => setChanging(true)}>Change category</button>
+        </div>
+        {error && <p className="error">{error}</p>}
+      </div>
+    );
+  }
   return (
     <div className="review-box">
       <p className="review-ask">Pick the right category:</p>

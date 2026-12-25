@@ -178,3 +178,4 @@ tr.detail-row td { background: #f8f9ff; padding: 14px 18px; }
 .review-ask { margin: 10px 0 0; font-weight: 600; }
 .human-done { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: #e6f4ea; color: var(--green); }
 .badge.human-badge { background: var(--primary); }
+button.confirm-yes { background: var(--green); color: white; border-color: var(--green); font-weight: 600; }
