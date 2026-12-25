@@ -177,7 +177,8 @@ IncidentIQ/
 ├── notebooks/
 │   ├── 01_train_classifier.ipynb    cleaning, split, TF-IDF + LR/SVM, tuning, saves the model
 │   ├── 02_llm_classification.ipynb  LLM zero-shot and few-shot vs ML
-│   └── 03_semantic_search.ipynb     builds the embedding search index
+│   ├── 03_semantic_search.ipynb     builds the embedding search index
+│   └── 04_more_data.ipynb           optional: does a second dataset help? (measures only)
 ├── tests/                   pytest API tests (no Ollama needed)
 ├── docs/                    step-by-step guides (step1–step5) and screenshots
 ├── data/                    dataset, test set and local database (not in Git, see data/README.md)
@@ -339,7 +340,7 @@ What they check: routing thresholds and the priority matrix, `/classify`, `/tria
 
 - **Training data:** "IT Service Ticket Classification Dataset" by *adisongoh* on Kaggle (`all_tickets_processed_improved_v3.csv`, 47,837 tickets, 8 categories). Download it from Kaggle into `data/`; `docs/step1_guide.md`, Part B, has the steps.
 - **The dataset is not included in this repository.** Please check its license and terms on the Kaggle page before using or redistributing it. The trained models and the search index are not included either, because they are derived from the dataset; the notebooks recreate them.
-- **Optional second dataset:** `prepare_external_test.py` prepares a sample of "customer-support-tickets" by *Tobi-Bueck* on Hugging Face (CC BY-NC 4.0: non-commercial use only, attribution required) to test the model on tickets from a different source.
+- **Optional second dataset:** `prepare_external_test.py` prepares a sample of "customer-support-tickets" by *Tobi-Bueck* on Hugging Face (CC BY-NC 4.0: non-commercial use only, attribution required) to test the model on tickets from a different source. `notebooks/04_more_data.ipynb` uses the same dataset (file `aa_dataset-tickets-multi-lang-5-2-50-version.csv`) to measure whether adding mapped tickets to training helps. It does not change the saved model.
 
 ## 20. Limitations and future work
 
