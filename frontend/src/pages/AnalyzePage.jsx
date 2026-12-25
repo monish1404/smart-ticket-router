@@ -68,6 +68,16 @@ export default function AnalyzePage({ server = {} }) {
 
   return (
     <div className="page">
+      <section className="hero">
+        <h2>Triage an IT ticket in seconds</h2>
+        <p>Type a ticket. The model picks the category and decides if it can be routed on its own. The AI writes a summary and suggests fixes.</p>
+        <div className="hero-stats">
+          <span><b>86.6%</b> accuracy on test tickets</span>
+          <span><b>98.6%</b> right when routed automatically</span>
+          <span><b>8</b> IT categories</span>
+        </div>
+      </section>
+
       <section className="card">
         <h2>New ticket</h2>
         <textarea
@@ -134,8 +144,8 @@ function ThinkingCard({ hosted, search }) {
     return () => clearInterval(timer);
   }, []);
   return (
-    <section className="card thinking">
-      <h2>AI analysis</h2>
+    <section className="card ai-card thinking">
+      <h2><span className="ai-spark">✦</span> AI analysis</h2>
       <p><span className="spinner" /> The AI is reading the ticket{search && " and similar past tickets"}... {elapsed} s</p>
       <p className="muted">
         {hosted
@@ -148,8 +158,8 @@ function ThinkingCard({ hosted, search }) {
 
 export function AssistantCard({ answer, seconds }) {
   return (
-    <section className="card">
-      <h2>AI analysis {seconds != null && <span className="muted">({seconds} s)</span>}</h2>
+    <section className="card ai-card">
+      <h2><span className="ai-spark">✦</span> AI analysis {seconds != null && <span className="muted">({seconds} s)</span>}</h2>
       <p className="summary">{answer.summary}</p>
       <p>
         <span className={`badge priority-${answer.priority.toLowerCase()}`}>{answer.priority} priority</span>{" "}

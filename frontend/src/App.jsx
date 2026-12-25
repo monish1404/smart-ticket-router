@@ -23,23 +23,51 @@ export default function App() {
   useEffect(() => { getHealth().then(setServer).catch(() => {}); }, []);
 
   return (
-    <div className="app">
-      <header className="header">
-        <h1>IncidentIQ <span>AI</span></h1>
-        <nav>
+    <>
+      <header className="topbar">
+        <div className="topbar-inner">
+          <div className="brand">
+            <Logo />
+            <div>
+              <h1>IncidentIQ <span>AI</span></h1>
+              <p className="tagline">AI triage for IT help desks</p>
+            </div>
+          </div>
+          <nav>
           {TABS.map((t) => (
-            <button key={t.id} className={t.id === tab ? "tab active" : "tab"} onClick={() => setTab(t.id)}>
-              {t.label}
-            </button>
-          ))}
-        </nav>
+              <button key={t.id} className={t.id === tab ? "tab active" : "tab"} onClick={() => setTab(t.id)}>
+                {t.label}
+              </button>
+            ))}
+          </nav>
+        </div>
       </header>
 
-      {server.demo && <DemoBanner />}
+      <div className="app">
+        {server.demo && <DemoBanner />}
+        {/* key remounts the page on every tab switch, so its data is reloaded. */}
+        <main><Page key={tab} server={server} /></main>
+        <footer className="footer">
+          IncidentIQ AI · scikit-learn, FastAPI, React ·{" "}
+          <a href="https://github.com/monish1404/smart-ticket-router" target="_blank" rel="noreferrer">GitHub</a>
+        </footer>
+      </div>
+    </>
+  );
+}
 
-      {/* key remounts the page on every tab switch, so its data is reloaded. */}
-      <main><Page key={tab} server={server} /></main>
-    </div>
+// Small logo: a ticket shape with a check mark, drawn in SVG (no image file needed).
+function Logo() {
+  return (
+    <svg className="logo" viewBox="0 0 40 40" aria-hidden="true">
+      <defs>
+        <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#7c9cff" /><stop offset="1" stopColor="#a78bfa" />
+        </linearGradient>
+      </defs>
+      <rect x="2" y="2" width="36" height="36" rx="10" fill="url(#lg)" />
+      <path d="M12 20.5l5 5 11-11" fill="none" stroke="white" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 
