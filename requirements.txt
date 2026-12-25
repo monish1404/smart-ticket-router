@@ -1,14 +1,12 @@
-pandas
+# What the app needs to run (website + API, classifier, AI assistant over HTTP).
+# The public Vercel demo installs exactly this list, so keep it small.
+# For notebooks, similar-ticket search, PostgreSQL and tests: pip install -r requirements-dev.txt
 scikit-learn==1.9.1   # same version that trained models/classifier.joblib
-matplotlib
+pandas
+numpy
 joblib
-ipykernel
 requests
 fastapi
 uvicorn[standard]
-sentence-transformers
-sqlalchemy
 python-multipart
-psycopg[binary]
-pytest
-httpx
+sqlalchemy

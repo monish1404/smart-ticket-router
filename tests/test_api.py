@@ -69,6 +69,52 @@ def test_missing_ollama_model_gives_a_clear_error(monkeypatch):
         assistant.analyze_ticket("Cannot send email", "Access", 0.8, [])
 
 
+def test_groq_provider_sends_the_schema_and_reads_the_answer(monkeypatch):
+    """The public demo uses Groq. Same prompt and JSON schema, OpenAI-style request and reply."""
+    import json
+    sent = {}
+
+    class FakeResponse:
+        status_code = 200
+        ok = True
+
+        def json(self):
+            return {"choices": [{"message": {"content": json.dumps(FAKE_LLM_ANSWER)}}]}
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        sent.update(url=url, headers=headers, body=json)
+        return FakeResponse()
+
+    monkeypatch.setattr(assistant, "LLM_PROVIDER", "groq")
+    monkeypatch.setattr(assistant, "GROQ_API_KEY", "test-key")
+    monkeypatch.setattr(assistant.requests, "post", fake_post)
+    answer = assistant.analyze_ticket("Cannot send email", "Access", 0.8, [])
+    assert sent["url"] == assistant.GROQ_URL
+    assert sent["headers"]["Authorization"] == "Bearer test-key"
+    assert sent["body"]["response_format"]["json_schema"]["schema"] == assistant.ANSWER_SCHEMA
+    assert "none available" in sent["body"]["messages"][1]["content"]  # no similar tickets in the demo
+    assert answer["priority"] == "Low"
+
+
+def test_groq_without_api_key_gives_a_clear_error(monkeypatch):
+    monkeypatch.setattr(assistant, "LLM_PROVIDER", "groq")
+    monkeypatch.setattr(assistant, "GROQ_API_KEY", "")
+    with pytest.raises(assistant.LLMUnavailable, match="GROQ_API_KEY"):
+        assistant.analyze_ticket("Cannot send email", "Access", 0.8, [])
+
+
+def test_groq_rate_limit_gives_a_friendly_error(monkeypatch):
+    class TooMany:
+        status_code = 429
+        ok = False
+
+    monkeypatch.setattr(assistant, "LLM_PROVIDER", "groq")
+    monkeypatch.setattr(assistant, "GROQ_API_KEY", "test-key")
+    monkeypatch.setattr(assistant.requests, "post", lambda *args, **kwargs: TooMany())
+    with pytest.raises(assistant.LLMUnavailable, match="demo limit"):
+        assistant.analyze_ticket("Cannot send email", "Access", 0.8, [])
+
+
 # ---------- API endpoints ----------
 
 def test_health(client):
@@ -254,6 +300,13 @@ def test_triage_for_an_external_help_desk(client):
     else:
         assert answer["assign_to"] == answer["suggested_team"]
     assert client.get(f"/history/{answer['incidentiq_id']}").json()["source"] == "api"
+
+
+def test_demo_mode_blocks_clearing_all_data(client, monkeypatch):
+    """The public demo has no login, so one visitor must not be able to delete everyone's tickets."""
+    monkeypatch.setattr(main, "DEMO_MODE", True)
+    assert client.delete("/history").status_code == 403
+    assert client.get("/health").json()["demo"] is True
 
 
 def test_clear_all_data(client):

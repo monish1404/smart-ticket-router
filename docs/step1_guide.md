@@ -17,7 +17,7 @@ Read it once before you start, then keep it open while you run the notebook.
    ```
    python -m venv .venv
    .venv\Scripts\activate
-   pip install -r requirements.txt
+   pip install -r requirements-dev.txt
    ```
    You should see `(.venv)` at the start of the terminal line. Every time you work on the project, run `.venv\Scripts\activate` first.
 

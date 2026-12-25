@@ -1,0 +1,8 @@
+# Everything for working on the project locally: the app, plus notebooks, search, PostgreSQL and tests.
+-r requirements.txt
+sentence-transformers   # similar-ticket search (needs PyTorch, too big for the Vercel demo)
+psycopg[binary]         # PostgreSQL driver (Docker setup)
+matplotlib
+ipykernel
+pytest
+httpx

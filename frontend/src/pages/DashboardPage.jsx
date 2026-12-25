@@ -4,7 +4,7 @@ import { clearAllData, getModelInfo, getStats } from "../api.js";
 import { ROUTING_ORDER, ROUTING_TEXT, percent } from "../constants.js";
 import { BarList } from "../components.jsx";
 
-export default function DashboardPage() {
+export default function DashboardPage({ server = {} }) {
   const [stats, setStats] = useState(null);
   const [info, setInfo] = useState({ metrics: [], routing_quality: [] });
   const [error, setError] = useState("");
@@ -27,11 +27,11 @@ export default function DashboardPage() {
       <section className="card">
         <div className="toolbar">
           <h2>Overview</h2>
-          <ClearAllData total={total} onCleared={load} />
+          {!server.demo && <ClearAllData total={total} onCleared={load} />}
         </div>
         <p className="muted">
-          These numbers count <b>every ticket saved since the last "Clear all data"</b>: all CSV uploads plus
-          single tickets from the Analyze page. One upload's own results are shown on the Upload page.
+          These numbers count <b>every ticket saved {server.demo ? "in this demo" : 'since the last "Clear all data"'}</b>:
+          all CSV uploads plus single tickets from the Analyze page. One upload's own results are shown on the Upload page.
         </p>
       </section>
 

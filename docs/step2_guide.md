@@ -19,7 +19,7 @@ The goal isn't to "win". It's to be able to explain **when you'd use each approa
    Type `/bye` to exit.
 4. In VS Code, with `(.venv)` active, install the new library:
    ```
-   pip install -r requirements.txt
+   pip install -r requirements-dev.txt
    ```
 
 **Why llama3.2:3b?** "3b" means 3 billion parameters. It's small enough to run on a normal laptop with about 4 GB of free RAM. Bigger models (8b, 70b) are usually more accurate but much slower and need more memory, or a GPU.

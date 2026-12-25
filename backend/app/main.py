@@ -15,8 +15,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from .assistant import OllamaUnavailable, analyze_ticket
-from .config import CORS_ORIGINS, MAX_UPLOAD_MB, MAX_UPLOAD_ROWS, UPLOAD_CHUNK_SIZE, WEBSITE_DIR
+from .assistant import LLM_PROVIDER, LLMUnavailable, analyze_ticket
+from .config import CORS_ORIGINS, DEMO_MODE, MAX_UPLOAD_MB, MAX_UPLOAD_ROWS, UPLOAD_CHUNK_SIZE, WEBSITE_DIR
 from .db import (attach_assistant, clear_all, get_history, get_stats, get_ticket, init_db, review_ticket,
                  save_many, save_ticket, tickets_dataframe)
 from .ml import METRICS_PATH, Classifier, assignment_for, routing_quality, team_for
@@ -78,7 +78,7 @@ def similar_tickets_for(text: str) -> list[dict]:
 def ask_llm(text: str, classification: dict, similar: list[dict]) -> dict:
     try:
         return analyze_ticket(text, classification["category"], classification["confidence"], similar)
-    except OllamaUnavailable as error:
+    except LLMUnavailable as error:
         raise HTTPException(status_code=503, detail=str(error))
     except (ValueError, KeyError):
         raise HTTPException(status_code=502, detail="The LLM returned an answer that couldn't be read. Try again.")
@@ -93,7 +93,8 @@ def home():
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "search": "search" in state}
+    """Also tells the website what this server can do, so it can explain missing features."""
+    return {"status": "ok", "search": "search" in state, "demo": DEMO_MODE, "llm": LLM_PROVIDER}
 
 
 @app.post("/classify", response_model=ClassifyOut)
@@ -200,6 +201,8 @@ def history_item(ticket_id: int):
 @app.delete("/history")
 def delete_history():
     """Delete all saved tickets, reviews and AI answers. Cannot be undone."""
+    if DEMO_MODE:  # the public demo has no login, so visitors can't wipe each other's tickets
+        raise HTTPException(status_code=403, detail="Clearing all data is turned off in the public demo.")
     return {"deleted": clear_all()}
 
 

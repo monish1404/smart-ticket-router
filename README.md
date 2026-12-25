@@ -187,7 +187,10 @@ IncidentIQ/
 ├── prepare_external_test.py optional: prepares a second public dataset for testing
 ├── docker-compose.yml       PostgreSQL + backend + frontend
 ├── .env.example             all settings, with safe defaults
-└── requirements.txt         everything for the notebooks, backend and tests
+├── requirements.txt         what the app needs to run (also what Vercel installs)
+├── requirements-dev.txt     + notebooks, similar-ticket search, PostgreSQL and tests
+├── index.py, vercel.json    entry point and settings for the Vercel demo
+└── .python-version          Python version for Vercel
 ```
 
 ## 13. Prerequisites
@@ -206,7 +209,7 @@ The data and the trained models are not in this repository, so the first run has
 # 1. Python environment
 python -m venv .venv
 # Windows:  .venv\Scripts\activate        macOS/Linux:  source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 
 # 2. Dataset: download the CSV from Kaggle (section 19) into data/
 
@@ -237,6 +240,23 @@ docker compose up --build
 - Data is stored in PostgreSQL (a Docker volume), not in SQLite.
 
 `models/` and `data/` are mounted read-only, so the images contain neither the models nor the data.
+
+### Live demo on Vercel
+
+The public demo runs the same code on Vercel. `backend/app/config.py` sees the `VERCEL` environment variable and switches to demo mode:
+
+| Part | Local version | Vercel demo |
+|---|---|---|
+| Classifier, routing, triage, review, history, dashboard | yes | yes, same model |
+| AI assistant | Ollama llama3.2:3b on your computer | Groq-hosted model (`openai/gpt-oss-20b`), same prompt, schema and priority matrix |
+| Similar past tickets (RAG context) | yes | no: the embedding model needs PyTorch, too big for Vercel's 500 MB function limit, so the AI answers from the ticket alone |
+| Database | SQLite file or PostgreSQL | SQLite in `/tmp`: shared by visitors, reset when Vercel restarts the function |
+| "Clear all data" | yes | turned off (no login in the demo) |
+| CSV upload | up to 50 MB | up to 4 MB (Vercel's request limit) and 20,000 rows |
+
+The demo needs the trained `models/classifier.joblib` and `models/routing_quality.json` (the dashboard's accuracy table, saved from the test set, no ticket text) in the repository.
+
+To deploy your own copy: import the repository at [vercel.com/new](https://vercel.com/new), add the environment variable `GROQ_API_KEY` (a free key from [console.groq.com](https://console.groq.com)), and deploy. `vercel.json` builds the website and keeps the notebooks, data and tests out of the function.
 
 ## 16. API endpoints
 
@@ -293,6 +313,10 @@ Every setting has a working default; see `.env.example`. Docker Compose reads a 
 | `DATABASE_URL` | SQLite file `data/incidentiq.db` | Database (SQLite file or PostgreSQL URL) |
 | `OLLAMA_URL` | `http://localhost:11434` | Where Ollama runs |
 | `LLM_MODEL` | `llama3.2:3b` | Ollama model for the assistant |
+| `LLM_PROVIDER` | `ollama` (`groq` on Vercel) | Where the assistant's LLM runs |
+| `GROQ_API_KEY` | none | Secret key for Groq. Set it in Vercel's settings, never in the code |
+| `GROQ_MODEL` | `openai/gpt-oss-20b` | Groq model for the assistant |
+| `DEMO_MODE` | `0` (`1` on Vercel) | Public-demo limits: no "Clear all data", smaller uploads |
 | `CORS_ORIGINS` | localhost:5173 and :3000 | Websites allowed to call the API |
 | `MAX_UPLOAD_MB` | `50` | Largest CSV accepted |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | `incidentiq` | PostgreSQL container (Docker only). Change the password for anything beyond a local demo |

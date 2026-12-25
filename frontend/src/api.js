@@ -68,6 +68,9 @@ export const getTicket = (id) => request(`/history/${id}`);
 
 export const clearAllData = () => request("/history", { method: "DELETE" });
 
+// What this server can do: { search, demo, llm }. Used for the demo banner and notes.
+export const getHealth = () => request("/health");
+
 // Dashboard
 export const getStats = () => request("/stats");
 export const getModelInfo = () => request("/model-info");

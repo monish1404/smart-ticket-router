@@ -11,6 +11,7 @@ __pycache__/
 .env
 .env.*
 !.env.example
+.vercel/
 
 # Data: the Kaggle dataset, the held-out test set and the local SQLite database
 # are not committed. See data/README.md for how to get them.
@@ -23,6 +24,8 @@ models/*
 !models/README.md
 !models/model_comparison.csv
 !models/ml_vs_llm_comparison.csv
+# accuracy per routing level (numbers only), for the Vercel demo
+!models/routing_quality.json
 
 # Frontend
 frontend/node_modules/

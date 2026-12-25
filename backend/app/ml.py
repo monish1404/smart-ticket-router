@@ -1,4 +1,5 @@
 """The trained classifier, confidence-based routing, and team assignment."""
+import json
 import re
 
 import joblib
@@ -9,6 +10,8 @@ from .config import DATA_DIR, MODELS_DIR
 MODEL_PATH = MODELS_DIR / "classifier.joblib"
 METRICS_PATH = MODELS_DIR / "model_comparison.csv"
 TEST_SET_PATH = DATA_DIR / "test_set.csv"  # the 20% held out in notebook 01
+# Saved result of routing_quality(), for servers without the test set (the public demo).
+ROUTING_QUALITY_PATH = MODELS_DIR / "routing_quality.json"
 
 AUTO_ROUTE_AT = 0.90  # >= 90%: route automatically
 CONFIRM_AT = 0.60     # 60-90%: an agent confirms; < 60%: a human decides
@@ -82,10 +85,10 @@ def routing_quality(classifier: Classifier) -> list[dict]:
 
     share    = fraction of test tickets that land in the level (coverage)
     accuracy = fraction of those tickets whose predicted category is correct
-    Returns [] if data/test_set.csv is missing.
+    Without data/test_set.csv it returns the saved models/routing_quality.json, or [] if that is missing too.
     """
     if not TEST_SET_PATH.exists():
-        return []
+        return json.loads(ROUTING_QUALITY_PATH.read_text()) if ROUTING_QUALITY_PATH.exists() else []
     test = pd.read_csv(TEST_SET_PATH).dropna()
     predictions = pd.DataFrame(classifier.predict_many(test["clean_text"].tolist()))
     predictions["correct"] = predictions["category"].values == test["label"].values

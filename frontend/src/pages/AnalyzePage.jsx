@@ -13,7 +13,7 @@ const EXAMPLES = [
   "Please order a new keyboard and mouse for the new joiner",
 ];
 
-export default function AnalyzePage() {
+export default function AnalyzePage({ server = {} }) {
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(null);   // null, "classify" or "analyze"
   const [thinking, setThinking] = useState(false); // true while waiting for the LLM
@@ -84,7 +84,7 @@ export default function AnalyzePage() {
       </section>
 
       {classification && <ClassificationCard result={classification} />}
-      {thinking && <ThinkingCard />}
+      {thinking && <ThinkingCard hosted={server.llm === "groq"} search={server.search !== false} />}
       {assistant && <AssistantCard answer={assistant} seconds={seconds} />}
       {similar.length > 0 && <SimilarCard tickets={similar} />}
     </div>
@@ -113,7 +113,7 @@ function ClassificationCard({ result }) {
 }
 
 // Placeholder with an elapsed-time counter while the LLM works.
-function ThinkingCard() {
+function ThinkingCard({ hosted, search }) {
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => setElapsed((s) => s + 1), 1000);
@@ -122,8 +122,12 @@ function ThinkingCard() {
   return (
     <section className="card thinking">
       <h2>AI assistant</h2>
-      <p><span className="spinner" /> The AI is reading the ticket and similar past tickets... {elapsed} s</p>
-      <p className="muted">Usually 10-15 seconds on a laptop. The first request after a break can take longer while the model loads.</p>
+      <p><span className="spinner" /> The AI is reading the ticket{search && " and similar past tickets"}... {elapsed} s</p>
+      <p className="muted">
+        {hosted
+          ? "Usually a few seconds with the hosted model."
+          : "Usually 10-15 seconds on a laptop. The first request after a break can take longer while the model loads."}
+      </p>
     </section>
   );
 }
@@ -132,7 +136,7 @@ export function AssistantCard({ answer, seconds }) {
   return (
     <section className="card">
       <h2>AI assistant {seconds != null && <span className="muted">({seconds} s)</span>}</h2>
-      <p className="ai-note">AI-generated suggestions from a local LLM. Verify before acting.</p>
+      <p className="ai-note">AI-generated suggestions from an LLM. Verify before acting.</p>
       <p>{answer.summary}</p>
       <p>
         <span className={`badge priority-${answer.priority.toLowerCase()}`}>Priority: {answer.priority}</span>{" "}
