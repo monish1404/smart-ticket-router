@@ -19,7 +19,7 @@ export default function App() {
   const [tab, setTab] = useState("analyze");
   const Page = TABS.find((t) => t.id === tab).page;
   // What the server can do (demo mode, which LLM, search on/off). Pages use it to explain missing features.
-  const [server, setServer] = useState({ demo: false, search: true, llm: "ollama" });
+  const [server, setServer] = useState({ demo: false, search: true, llm: "ollama", max_upload_mb: 50, max_upload_rows: 200000 });
   useEffect(() => { getHealth().then(setServer).catch(() => {}); }, []);
 
   return (
@@ -46,10 +46,8 @@ export default function App() {
 function DemoBanner() {
   return (
     <div className="demo-banner">
-      <b>Live demo.</b> The classifier, routing, CSV upload, review, history and dashboard run here as in the
-      full app. The AI assistant uses a hosted model (Groq) instead of the local Ollama model, and similar-ticket
-      search only runs in the local version. Tickets you enter are visible to other visitors and reset from time
-      to time, so don't type personal data.{" "}
+      <b>Live demo.</b> Everything works as in the full app, except similar-ticket search. The AI uses a hosted
+      model here. Other visitors can see what you type, so don't enter personal data.{" "}
       <a href="https://github.com/monish1404/smart-ticket-router" target="_blank" rel="noreferrer">Source code on GitHub</a>
     </div>
   );

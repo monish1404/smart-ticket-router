@@ -7,6 +7,9 @@ import { AssistantCard } from "./AnalyzePage.jsx";
 
 const PAGE_SIZE = 20;
 
+// Where a ticket came from, in plain words.
+const SOURCE_TEXT = { classify: "Category only", analyze: "AI analysis", csv: "CSV upload", api: "Help desk API" };
+
 export default function HistoryPage() {
   return <div className="page"><TicketBrowser title="History" /></div>;
 }
@@ -74,7 +77,7 @@ export function TicketBrowser({ title, firstId = null, lastId = null, initialRev
       <div className="table-wrap">
         <table>
           <thead>
-            <tr><th>#</th><th>Date</th><th>Ticket</th><th>Category</th><th>Confidence</th><th>Routing</th><th>Source</th></tr>
+            <tr><th>#</th><th>Date</th><th>Ticket</th><th>Category</th><th>Confidence</th><th>Routing</th><th>From</th></tr>
           </thead>
           <tbody>
             {data.tickets.map((t) => (
@@ -113,7 +116,7 @@ function TicketRow({ ticket, open, onToggle }) {
         </td>
         <td><span className={`conf ${confidenceClass(ticket.confidence)}`}>{percent(ticket.confidence)}</span></td>
         <td><span className={`badge ${ticket.routing}`} title={ROUTING_TEXT[ticket.routing]}>{ROUTING_SHORT[ticket.routing]}</span></td>
-        <td>{ticket.source} {open ? "▲" : "▼"}</td>
+        <td className="nowrap">{SOURCE_TEXT[ticket.source] || ticket.source}</td>
       </tr>
       {open && (
         <tr className="detail-row">
@@ -138,7 +141,7 @@ function TicketDetail({ id }) {
       <div className="detail-grid">
         <div><span className="detail-label">Ticket</span>#{t.id}</div>
         <div><span className="detail-label">Saved</span>{new Date(t.created_at).toLocaleString()}</div>
-        <div><span className="detail-label">Came from</span>{t.source}</div>
+        <div><span className="detail-label">Came from</span>{SOURCE_TEXT[t.source] || t.source}</div>
         <div><span className="detail-label">Routing</span>{ROUTING_TEXT[t.routing]}</div>
         <div><span className="detail-label">Assign to</span><b>{t.assign_to}</b></div>
         <div><span className="detail-label">Human review</span>

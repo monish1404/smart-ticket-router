@@ -5,7 +5,7 @@ import { ROUTING_ORDER, ROUTING_TEXT, percent } from "../constants.js";
 import { BarList } from "../components.jsx";
 import { TicketBrowser } from "./HistoryPage.jsx";
 
-export default function UploadPage() {
+export default function UploadPage({ server = {} }) {
   const [file, setFile] = useState(null);
   const [textColumn, setTextColumn] = useState("");
   const [columns, setColumns] = useState([]);     // column names read from the file's first line
@@ -43,8 +43,8 @@ export default function UploadPage() {
       <section className="card">
         <h2>Upload many tickets</h2>
         <p className="muted">
-          A CSV file with one ticket per row, up to 200,000 tickets. Every row is classified by the fast model
-          (no LLM), so 10,000 tickets take a few seconds. You get every ticket with its category below, and they're also saved to History.
+          A CSV file with one ticket per row (up to {(server.max_upload_rows || 200000).toLocaleString()} rows
+          and {server.max_upload_mb || 50} MB). Each row gets a category in a few seconds. The AI analysis is not run on uploads.
         </p>
         <div className="form-row">
           <label>
@@ -81,7 +81,7 @@ function UploadSummary({ summary }) {
     <section className="card">
       <h2>Done: {summary.rows.toLocaleString()} tickets in {summary.seconds} s</h2>
       <p className="muted">
-        Read from column "{summary.text_column}". Saved as tickets #{summary.first_id} to #{summary.last_id}.
+        Ticket text read from the column "{summary.text_column}". Saved to History as tickets #{summary.first_id} to #{summary.last_id}.
         {summary.skipped_empty > 0 && ` Skipped ${summary.skipped_empty} empty rows.`}
       </p>
       <div className="actions">

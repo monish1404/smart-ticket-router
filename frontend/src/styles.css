@@ -164,3 +164,12 @@ tr.detail-row td { background: #f8f9ff; padding: 14px 18px; }
 /* Public demo notice (shown only when the server runs in demo mode) */
 .demo-banner { background: #fff8e6; border: 1px solid #f3d9a4; border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: 14px; line-height: 1.5; }
 .demo-banner a { color: var(--primary); }
+
+/* Clear result: colored left edge by routing level, one plain sentence for what happens next. */
+.result { border-left: 5px solid var(--border); }
+.result-auto_route { border-left-color: var(--green); }
+.result-agent_confirm { border-left-color: var(--amber); }
+.result-needs_human { border-left-color: var(--red); }
+.next-step { font-size: 16px; margin: 10px 0 6px; }
+.summary { font-size: 16px; }
+.fixes li { margin: 4px 0; }

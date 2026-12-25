@@ -94,7 +94,8 @@ def home():
 @app.get("/health")
 def health():
     """Also tells the website what this server can do, so it can explain missing features."""
-    return {"status": "ok", "search": "search" in state, "demo": DEMO_MODE, "llm": LLM_PROVIDER}
+    return {"status": "ok", "search": "search" in state, "demo": DEMO_MODE, "llm": LLM_PROVIDER,
+            "max_upload_mb": MAX_UPLOAD_MB, "max_upload_rows": MAX_UPLOAD_ROWS}
 
 
 @app.post("/classify", response_model=ClassifyOut)

@@ -80,7 +80,7 @@ export default function ReviewPage() {
           </select>
         </div>
         <p className="muted">
-          The model wasn't sure about these tickets. Click the correct category. Blue = the model's guess.
+          The model wasn't sure about these tickets. Click the right category. The outlined button is the model's guess.
           {done.length > 0 && <span className="done-note"> You reviewed {done.length} so far.</span>}
         </p>
         {error && <p className="error">{error}</p>}

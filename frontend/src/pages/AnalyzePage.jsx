@@ -2,10 +2,17 @@
 // "Analyze with AI" shows the category and similar tickets first, then the LLM answer (~10-15 s on a laptop CPU).
 import { useEffect, useState } from "react";
 import { askAssistant, classifyTicket, findSimilar } from "../api.js";
-import { ROUTING_TEXT } from "../constants.js";
+import { ROUTING_TEXT, percent } from "../constants.js";
 
 
-const IMPACT_TEXT = { single_user: "one user", team: "a team", organization: "whole company" };
+const IMPACT_TEXT = { single_user: "one user", team: "a team", organization: "the whole company" };
+
+// What happens next, in plain words, for each routing level.
+const NEXT_STEP = {
+  auto_route: (c) => `Sent straight to the ${c} team. No one needs to check it.`,
+  agent_confirm: (c) => `Likely ${c}. An agent should confirm the category before it is sent.`,
+  needs_human: () => "That is too unsure to route, so a person picks the category on the Review page.",
+};
 
 const EXAMPLES = [
   "My laptop screen keeps flickering and goes black",
@@ -73,11 +80,11 @@ export default function AnalyzePage({ server = {} }) {
           ))}
         </div>
         <div className="actions">
-          <button onClick={() => run("classify")} disabled={tooShort || loading || thinking}>
-            {loading === "classify" ? "Classifying..." : "Classify"}
-          </button>
           <button className="primary" onClick={() => run("analyze")} disabled={tooShort || loading || thinking}>
             {loading === "analyze" || thinking ? "Analyzing..." : "Analyze with AI"}
+          </button>
+          <button onClick={() => run("classify")} disabled={tooShort || loading || thinking}>
+            {loading === "classify" ? "Classifying..." : "Category only (instant)"}
           </button>
         </div>
         {error && <p className="error">{error}</p>}
@@ -92,22 +99,22 @@ export default function AnalyzePage({ server = {} }) {
 }
 
 function ClassificationCard({ result }) {
+  const [first, ...others] = result.top_predictions;
   return (
-    <section className="card">
-      <h2>Category</h2>
+    <section className={`card result result-${result.routing}`}>
+      <h2>Result <span className="muted">· ticket #{result.id}, saved to History</span></h2>
       <div className="headline">
-        <span className="category">{result.category}</span>
+        <span className="category">
+          {result.routing === "needs_human" && <span className="muted">Best guess: </span>}{result.category}
+        </span>
         <span className={`badge ${result.routing}`}>{ROUTING_TEXT[result.routing]}</span>
       </div>
-      <p className="muted">Saved to history as ticket #{result.id}</p>
-      <h3>Top guesses <span className="muted">(model confidence, not measured accuracy)</span></h3>
-      {result.top_predictions.map((p) => (
-        <div key={p.category} className="bar-row">
-          <span className="bar-label">{p.category}</span>
-          <div className="bar"><div style={{ width: `${p.probability * 100}%` }} /></div>
-          <span className="bar-value">{(p.probability * 100).toFixed(1)}%</span>
-        </div>
-      ))}
+      <p className="next-step">
+        The model is <b>{percent(first.probability, 0)} sure</b>. {NEXT_STEP[result.routing](result.category)}
+      </p>
+      <p className="muted small">
+        Other possible categories: {others.map((p) => `${p.category} (${percent(p.probability, 0)})`).join(", ")}
+      </p>
     </section>
   );
 }
@@ -121,7 +128,7 @@ function ThinkingCard({ hosted, search }) {
   }, []);
   return (
     <section className="card thinking">
-      <h2>AI assistant</h2>
+      <h2>AI analysis</h2>
       <p><span className="spinner" /> The AI is reading the ticket{search && " and similar past tickets"}... {elapsed} s</p>
       <p className="muted">
         {hosted
@@ -135,24 +142,23 @@ function ThinkingCard({ hosted, search }) {
 export function AssistantCard({ answer, seconds }) {
   return (
     <section className="card">
-      <h2>AI assistant {seconds != null && <span className="muted">({seconds} s)</span>}</h2>
-      <p className="ai-note">AI-generated suggestions from an LLM. Verify before acting.</p>
-      <p>{answer.summary}</p>
+      <h2>AI analysis {seconds != null && <span className="muted">({seconds} s)</span>}</h2>
+      <p className="summary">{answer.summary}</p>
       <p>
-        <span className={`badge priority-${answer.priority.toLowerCase()}`}>Priority: {answer.priority}</span>{" "}
+        <span className={`badge priority-${answer.priority.toLowerCase()}`}>{answer.priority} priority</span>{" "}
         {answer.impact && (
           <span className="muted">
-            = impact <b>{IMPACT_TEXT[answer.impact]}</b> &times; urgency <b>{answer.urgency}</b>
+            {answer.priority_reason} (affects {IMPACT_TEXT[answer.impact]}, urgency {answer.urgency})
           </span>
         )}
       </p>
-      <p className="muted">Suggestion for the agent to confirm: {answer.priority_reason}</p>
+      <h3>Suggested fixes, in order</h3>
+      <ol className="fixes">{answer.troubleshooting_steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
       <div className="columns">
-        <List title="Symptoms" items={answer.symptoms} />
         <List title="Possible causes" items={answer.possible_causes} />
+        <List title="Symptoms" items={answer.symptoms} />
       </div>
-      <h3>Troubleshooting steps</h3>
-      <ol>{answer.troubleshooting_steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
+      <p className="ai-note">Written by an AI model. The agent should check the steps before acting.</p>
     </section>
   );
 }

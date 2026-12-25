@@ -4,6 +4,9 @@ import { clearAllData, getModelInfo, getStats } from "../api.js";
 import { ROUTING_ORDER, ROUTING_TEXT, percent } from "../constants.js";
 import { BarList } from "../components.jsx";
 
+// Plain names for the columns of models/metrics.csv.
+const METRIC_NAMES = { model: "Model", accuracy: "Accuracy", precision_macro: "Precision (avg)", recall_macro: "Recall (avg)", f1_macro: "F1 score (avg)" };
+
 export default function DashboardPage({ server = {} }) {
   const [stats, setStats] = useState(null);
   const [info, setInfo] = useState({ metrics: [], routing_quality: [] });
@@ -30,8 +33,7 @@ export default function DashboardPage({ server = {} }) {
           {!server.demo && <ClearAllData total={total} onCleared={load} />}
         </div>
         <p className="muted">
-          These numbers count <b>every ticket saved {server.demo ? "in this demo" : 'since the last "Clear all data"'}</b>:
-          all CSV uploads plus single tickets from the Analyze page. One upload's own results are shown on the Upload page.
+          All tickets saved {server.demo ? "in this demo" : 'since the last "Clear all data"'}, from the Analyze page and CSV uploads.
         </p>
       </section>
 
@@ -39,14 +41,14 @@ export default function DashboardPage({ server = {} }) {
         <section className="card"><p className="muted">No tickets yet. Classify one or upload a CSV first.</p></section>
       ) : (<>
       <section className="tiles">
-        <Tile value={total.toLocaleString()} label="Total tickets saved (all uploads)" />
+        <Tile value={total.toLocaleString()} label="Tickets saved" />
         <Tile value={auto.toLocaleString()} className="tile-auto_route"
-          label={`Routed automatically: ${percent(auto / total, 0)} (model 90%+ sure)`} />
+          label={`Routed automatically (${percent(auto / total, 0)})`} />
         <Tile value={stats.awaiting_review.toLocaleString()} className="tile-needs_human"
-          label="Awaiting human action: agent confirms + needs a human (not reviewed yet)" />
+          label="Waiting for a person to check" />
         <Tile value={stats.reviewed.toLocaleString()}
-          label={stats.reviewed ? `Reviewed by a human: model was right ${percent(stats.review_agreement, 0)}` : "Reviewed by a human"} />
-        <Tile value={(stats.by_source.analyze || 0).toLocaleString()} label="Analyzed with the AI assistant" />
+          label={stats.reviewed ? `Checked by a person (model right ${percent(stats.review_agreement, 0)})` : "Checked by a person"} />
+        <Tile value={(stats.by_source.analyze || 0).toLocaleString()} label="Analyzed by the AI" />
       </section>
 
       <section className="card">
@@ -56,8 +58,7 @@ export default function DashboardPage({ server = {} }) {
 
       <section className="card">
         <h2>Routing of the saved tickets</h2>
-        <p className="muted">Routing depends on confidence: 90%+ is routed automatically, 60-90% an agent confirms, below 60% a human decides.
-          Lots of "Needs a human" usually means the tickets look different from the training data.</p>
+        <p className="muted">90% sure or more: routed automatically. 60 to 90%: an agent confirms. Below 60%: a person decides.</p>
         <StackedBar parts={ROUTING_ORDER.map((r) => [r, stats.by_routing[r] || 0])} total={total} />
       </section>
 
@@ -74,11 +75,11 @@ export default function DashboardPage({ server = {} }) {
 
       {info.metrics.length > 0 && (
         <section className="card">
-          <h2>Model quality (test set, notebook 01)</h2>
+          <h2>Models compared <span className="muted">(same test tickets)</span></h2>
           <div className="table-wrap">
             <table>
               <thead>
-                <tr>{Object.keys(info.metrics[0]).map((k) => <th key={k}>{k}</th>)}</tr>
+                <tr>{Object.keys(info.metrics[0]).map((k) => <th key={k}>{METRIC_NAMES[k] || k}</th>)}</tr>
               </thead>
               <tbody>
                 {info.metrics.map((row, i) => (
@@ -158,10 +159,10 @@ function RoutingQuality({ rows }) {
   const bands = rows.filter((r) => r.routing !== "all");
   return (
     <section className="card">
-      <h2>How accurate is each routing level?</h2>
+      <h2>How often is the model right?</h2>
       <p className="muted">
-        Measured on the test set: {all.tickets.toLocaleString()} labeled tickets the model never saw during training.
-        <b> Share</b> = how many tickets land in that level. <b>Accuracy</b> = how many of those got the right category.
+        Tested on {all.tickets.toLocaleString()} tickets the model never saw while training. <b>Share</b>: how many
+        tickets land in each level. <b>Accuracy</b>: how many of those got the right category.
       </p>
       <div className="table-wrap">
         <table className="quality">
